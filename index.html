@@ -3,8 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>WordBoost — حفظ كلمات انجليزي</title>
+  <title>WordBoost</title>
   <style>
+    a {
+    color: white;           /* يغيّر اللون للأبيض */
+    text-decoration: none;  /* يشيل الخط اللي تحت الكلام */
+}
     :root{--bg:#071124;--card:#081426;--accent:#10b981;--accent-2:#06b6d4;--muted:#94a3b8;--glass:rgba(255,255,255,0.03);--correct:rgba(16,185,129,0.12);--wrong:rgba(249,115,22,0.06)}
     *{box-sizing:border-box;font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial}
     html,body{height:100%;margin:0;background:linear-gradient(180deg,#071124 0%, #071827 100%);color:#e6eef6}
@@ -58,7 +62,7 @@
   <canvas id="confettiCanvas"></canvas>
   <div class="app">
     <header>
-      <h1>WordBoost — احفظ كلمات الإنجليزي</h1>
+      <h1>WordBoost</h1>
       <nav>
         <button class="tab active" data-tab="add">Add Word</button>
         <button class="tab" data-tab="review">Review</button>
@@ -69,7 +73,7 @@
 
     <main>
       <section id="add" class="card view">
-        <h2>أضف كلمة جديدة</h2>
+        <h2>Add New Word</h2>
         <div class="grid">
           <div>
             <div class="field">
@@ -108,7 +112,7 @@
       </section>
 
       <section id="review" class="card view" style="display:none">
-        <h2>مراجعة الكلمات المستحقة</h2>
+        <h2> Review words </h2>
         <div id="reviewArea"></div>
         <p id="noDue" class="small center" style="display:none">لا توجد كلمات للمراجعة اليوم — رائع! اضف كلمات جديدة.</p>
       </section>
@@ -394,4 +398,3 @@
   </script>
 </body>
 </html>
-
