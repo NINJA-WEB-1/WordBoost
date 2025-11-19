@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WordBoost — حفظ كلمات انجليزي</title>
+  <style>
+    :root{--bg:#071124;--card:#081426;--accent:#10b981;--accent-2:#06b6d4;--muted:#94a3b8;--glass:rgba(255,255,255,0.03);--correct:rgba(16,185,129,0.12);--wrong:rgba(249,115,22,0.06)}
+    *{box-sizing:border-box;font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071124 0%, #071827 100%);color:#e6eef6}
+    .app{max-width:980px;margin:22px auto;padding:18px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    nav{display:flex;gap:8px}
+    button.tab{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:10px;color:inherit}
+    button.tab.active{background:linear-gradient(90deg, rgba(16,185,129,0.12), rgba(6,182,212,0.06));border-color:rgba(16,185,129,0.18);box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    .card{background:var(--card);padding:16px;border-radius:12px;margin-bottom:14px;border:1px solid rgba(255,255,255,0.03)}
+    .grid{display:grid;grid-template-columns:1fr 330px;gap:12px} /* increased right column by 10px */
+    .field{display:flex;flex-direction:column;margin-bottom:10px}
+    label{font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type=text], textarea, select{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
+    textarea{min-height:80px}
+    .row{display:flex;gap:13px}
+    .btn{background:var(--accent);border:none;color:#042018;padding:10px 12px;border-radius:8px;cursor:pointer;transition:transform .12s, box-shadow .12s}
+    .btn:active{transform:translateY(1px)}
+    .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+    .small{font-size:13px;color:var(--muted)}
+    .word-item{display:flex;align-items:center;justify-content:space-between;padding:12px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:8px}
+    .word-main{display:flex;gap:12px;align-items:center}
+    .tag{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;font-size:13px}
+    .controls{display:flex;gap:8px}
+    .status{font-size:13px;color:var(--muted)}
+    .center{text-align:center}
+    /* responsive */
+    @media (max-width:900px){.grid{grid-template-columns:1fr}.app{padding:12px}}
+    .badge{background:rgba(255,255,255,0.04);padding:6px 8px;border-radius:999px;font-weight:600}
+    .stats{display:flex;gap:12px;flex-wrap:wrap}
+    .stat{flex:1;min-width:140px;padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent)}
+    /* Horizontal levels bar */
+    .levels{display:flex;gap:10px;align-items:center}
+    .level{flex:1;min-width:0;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);display:flex;flex-direction:column;align-items:center}
+    .level-label{font-size:13px;color:var(--muted);margin-bottom:8px}
+    .level-bar{width:100%;height:12px;background:rgba(255,255,255,0.03);border-radius:999px;overflow:hidden}
+    .level-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0%;transition:width .6s cubic-bezier(.2,.9,.2,1)}
+    .level-count{margin-top:8px;font-weight:700}
+    /* toast */
+    .toast{position:fixed;right:18px;bottom:18px;background:#0b1220;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    /* quiz option styling */
+    .option-btn{display:block;width:100%;padding:12px;border-radius:8px;border:none;background:rgba(255,255,255,0.03);color:inherit;text-align:left;font-size:15px;cursor:pointer;margin-bottom:8px;transition:transform .08s,background .12s}
+    .option-btn:hover{transform:translateY(-3px)}
+    .option-btn.correct{background:var(--correct);border:1px solid rgba(16,185,129,0.2)}
+    .option-btn.wrong{background:var(--wrong);border:1px solid rgba(249,115,22,0.12)}
+    /* confetti canvas overlay */
+    #confettiCanvas{position:fixed;left:0;top:0;pointer-events:none;width:100%;height:100%;}
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+  <div class="app">
+    <header>
+      <h1>WordBoost — احفظ كلمات الإنجليزي</h1>
+      <nav>
+        <button class="tab active" data-tab="add">Add Word</button>
+        <button class="tab" data-tab="review">Review</button>
+        <button class="tab" data-tab="quiz">Quiz</button>
+        <button class="tab" data-tab="dashboard">Dashboard</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="add" class="card view">
+        <h2>أضف كلمة جديدة</h2>
+        <div class="grid">
+          <div>
+            <div class="field">
+              <label>English word</label>
+              <input id="inputWord" type="text" placeholder="example: apple">
+            </div>
+            <div class="field">
+              <label>Arabic meaning</label>
+              <input id="inputMeaning" type="text" placeholder="مثال: تفاح">
+            </div>
+            <div class="field">
+              <label>Example sentence (optional)</label>
+              <textarea id="inputExample" placeholder="I ate an apple."></textarea>
+            </div>
+            <div class="row">
+              <button id="saveBtn" class="btn">Save Word</button>
+              <button id="clearBtn" class="btn secondary">Clear</button>
+            </div>
+            <p id="saveMsg" class="small"></p>
+          </div>
+          <div>
+            <div class="card">
+              <h3>Quick tips</h3>
+              <ul class="small">
+                <li>اكتب كلمة ومعنى واحد واضح — مش لازم تعريف كامل.</li>
+                <li>جرب تضيف مثال بسيط يساعدك تتذكر.</li>
+                <li>اضغط Review كل يوم للمذاكرة.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Saved Words</h3>
+              <div id="savedList" style="max-height:100%;overflow:auto;padding-right:0px"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="review" class="card view" style="display:none">
+        <h2>مراجعة الكلمات المستحقة</h2>
+        <div id="reviewArea"></div>
+        <p id="noDue" class="small center" style="display:none">لا توجد كلمات للمراجعة اليوم — رائع! اضف كلمات جديدة.</p>
+      </section>
+
+      <section id="quiz" class="card view" style="display:none">
+        <h2>Mini Quiz</h2>
+        <div id="quizArea"></div>
+        <div id="quizControls" style="margin-top:12px;display:none;justify-content:space-between;align-items:center">
+          <div class="small">Score: <span id="quizScore">0</span> / <span id="quizTotal">0</span></div>
+          <div>
+            <button id="startQuiz" class="btn">Start Quiz</button>
+            <button id="endQuiz" class="btn secondary" style="display:none">End Quiz</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="dashboard" class="card view" style="display:none">
+        <h2>Dashboard</h2>
+        <div class="stats">
+          <div class="stat">
+            <div class="small">Total saved words</div>
+            <div style="font-size:20px;font-weight:700" id="totalWords">0</div>
+          </div>
+          <div class="stat">
+            <div class="small">Due today</div>
+            <div style="font-size:20px;font-weight:700" id="dueWords">0</div>
+          </div>
+          <div class="stat">
+            <div class="small">Mastered (level 5)</div>
+            <div style="font-size:20px;font-weight:700" id="masteredWords">0</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3>Levels (Horizontal)</h3>
+          <div class="levels" id="levelsRow">
+            <!-- level items injected by JS -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="small center" style="margin-top:14px">Made with ♥ — WordBoost (local-only, free)</footer>
+  </div>
+
+  <script>
+    // =========================
+    // WordBoost — Updated with:
+    // - Pronounce in Quiz (repeatable)
+    // - Sound effects (Correct/Wrong) via WebAudio
+    // - Horizontal Levels bar in Dashboard
+    // - Saved list right column increased by 10px
+    // - Small confetti animation on correct answer
+    // =========================
+
+    // Utilities
+    const today = (d=new Date())=>{d.setHours(0,0,0,0);return d}
+    const parseDate = s=> s ? new Date(s) : null
+    const STORAGE_KEY = 'wordboost_data_v1'
+    let words = loadFromStorage()
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'))
+      btn.classList.add('active')
+      showTab(btn.dataset.tab)
+    }))
+
+    function showTab(name){
+      document.querySelectorAll('.view').forEach(v=>v.style.display='none')
+      document.getElementById(name).style.display='block'
+      if(name==='add') renderSavedList()
+      if(name==='review') renderReview()
+      if(name==='dashboard') renderDashboard()
+      if(name==='quiz') renderQuizView()
+    }
+
+    // Elements
+    const inputWord = document.getElementById('inputWord')
+    const inputMeaning = document.getElementById('inputMeaning')
+    const inputExample = document.getElementById('inputExample')
+    const saveBtn = document.getElementById('saveBtn')
+    const clearBtn = document.getElementById('clearBtn')
+    const saveMsg = document.getElementById('saveMsg')
+
+    saveBtn.addEventListener('click', ()=>{
+      const w = inputWord.value.trim()
+      const m = inputMeaning.value.trim()
+      const e = inputExample.value.trim()
+      if(!w || !m){ saveMsg.textContent='Please enter both word and meaning.'; return }
+      addWord(w,m,e)
+      saveMsg.textContent='Saved ✓'
+      inputWord.value='';inputMeaning.value='';inputExample.value=''
+      renderSavedList(); renderDashboard();
+      setTimeout(()=>saveMsg.textContent='',1400)
+    })
+    clearBtn.addEventListener('click', ()=>{inputWord.value='';inputMeaning.value='';inputExample.value=''; saveMsg.textContent='Cleared.'; setTimeout(()=>saveMsg.textContent='',1000)})
+
+    function addWord(word,meaning,example){
+      const id = 'w_'+Date.now()
+      const item = {id,word,meaning,example,level:1,createdAt:new Date().toISOString(),nextReview:getNextReviewDate(1).toISOString()}
+      words.push(item)
+      saveToStorage()
+    }
+
+    function getNextReviewDate(level){
+      const days = {1:1,2:3,3:7,4:14,5:30}[level] || 1
+      const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+days); return d
+    }
+
+    function saveToStorage(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(words)) }
+    function loadFromStorage(){ try{ const raw=localStorage.getItem(STORAGE_KEY); return raw?JSON.parse(raw):[] }catch(e){return []} }
+
+    // Saved list rendering (wider right column already set via CSS)
+    function renderSavedList(){
+      const el = document.getElementById('savedList')
+      el.innerHTML=''
+      if(words.length===0){ el.innerHTML='<div class="small">No words saved yet.</div>'; return }
+      // show latest first
+      words.slice().reverse().forEach(w=>{
+        const div = document.createElement('div'); div.className='word-item'
+        const left = document.createElement('div'); left.className='word-main'
+        left.innerHTML = `<div style="min-width:140px"><strong>${escapeHtml(w.word)}</strong><div class="small">${escapeHtml(w.meaning)}</div></div>`
+        const right = document.createElement('div'); right.className='controls'
+        const tts = document.createElement('button'); tts.className='btn secondary'; tts.textContent='🔊'; tts.title='Pronounce'; tts.onclick = ()=>speak(w.word)
+        const edit = document.createElement('button'); edit.className='btn secondary'; edit.textContent='Edit'; edit.onclick = ()=>editWord(w.id)
+        const del = document.createElement('button'); del.className='btn secondary'; del.textContent='Delete'; del.onclick = ()=>{ if(confirm('Delete this word?')){ deleteWord(w.id) }}
+        right.append(tts, edit, del)
+        div.append(left,right)
+        el.appendChild(div)
+      })
+    }
+
+    function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+    function editWord(id){ const w = words.find(x=>x.id===id); if(!w) return; const nw=prompt('Edit word',w.word); if(nw!==null){ w.word = nw.trim() || w.word; const nm = prompt('Edit meaning',w.meaning); if(nm!==null) w.meaning = nm.trim() || w.meaning; saveToStorage(); renderSavedList(); renderDashboard(); }}
+    function deleteWord(id){ words = words.filter(x=>x.id!==id); saveToStorage(); renderSavedList(); renderDashboard(); }
+
+    // Review
+    function getDueWords(){ const now=today(); return words.filter(w=>{ const nr = parseDate(w.nextReview); nr.setHours(0,0,0,0); return nr<=now }) }
+
+    function renderReview(){
+      const area = document.getElementById('reviewArea')
+      const due = getDueWords()
+      const noDue = document.getElementById('noDue')
+      if(due.length===0){ area.innerHTML=''; noDue.style.display='block'; return } else noDue.style.display='none'
+      area.innerHTML=''
+      due.forEach(w=>{
+        const node = document.createElement('div'); node.className='card';
+        node.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><strong style="font-size:18px">${escapeHtml(w.word)}</strong><div class="small">${escapeHtml(w.meaning)}</div><div class="small">${w.example?escapeHtml(w.example):''}</div></div><div style="text-align:right"><div class="tag">Level ${w.level}</div><div class="small">Next: ${new Date(w.nextReview).toLocaleDateString()}</div></div></div>`
+        const buttons = document.createElement('div'); buttons.style.marginTop='10px';
+        const remember = document.createElement('button'); remember.className='btn'; remember.textContent='I Remember'; remember.onclick = ()=>{ promoteWord(w.id) }
+        const forgot = document.createElement('button'); forgot.className='btn secondary'; forgot.textContent='I Forgot'; forgot.onclick = ()=>{ resetWord(w.id) }
+        const tts = document.createElement('button'); tts.className='btn secondary'; tts.textContent='🔊 Pronounce'; tts.onclick = ()=>speak(w.word)
+        buttons.append(remember, forgot, tts)
+        node.appendChild(buttons)
+        area.appendChild(node)
+      })
+    }
+
+    function promoteWord(id){ const w = words.find(x=>x.id===id); if(!w) return; if(w.level<5) w.level++ ; w.nextReview = getNextReviewDate(w.level).toISOString(); saveToStorage(); renderReview(); renderDashboard(); }
+    function resetWord(id){ const w = words.find(x=>x.id===id); if(!w) return; w.level = 1; w.nextReview = getNextReviewDate(1).toISOString(); saveToStorage(); renderReview(); renderDashboard(); }
+
+    // Quiz with pronounce & sounds
+    let quizState = {active:false,score:0,total:0,currentIndex:0,questions:[]}
+    const quizArea = document.getElementById('quizArea')
+    const startQuizBtn = document.getElementById('startQuiz')
+    const endQuizBtn = document.getElementById('endQuiz')
+    const quizControls = document.getElementById('quizControls')
+
+    startQuizBtn.addEventListener('click', startQuiz)
+    endQuizBtn.addEventListener('click', endQuiz)
+
+    function renderQuizView(){ quizArea.innerHTML=''; document.getElementById('quizScore').textContent='0'; document.getElementById('quizTotal').textContent='0'; quizControls.style.display='flex' }
+
+    function startQuiz(){ const pool = words.slice(); if(pool.length<4){ quizArea.innerHTML='<div class="small">Add at least 4 words to start quiz.</div>'; return }
+      quizState.active=true; quizState.score=0; quizState.currentIndex=0; quizState.questions = generateQuestions(pool,10); quizState.total = quizState.questions.length; document.getElementById('quizTotal').textContent = quizState.total; document.getElementById('quizScore').textContent = '0'; startQuizBtn.style.display='none'; endQuizBtn.style.display='inline-block'; renderQuestion()
+    }
+
+    function endQuiz(){ quizState.active=false; quizArea.innerHTML = `<div class="center">Quiz ended. Score: ${quizState.score} / ${quizState.total}</div>`; startQuizBtn.style.display='inline-block'; endQuizBtn.style.display='none'; }
+
+    function generateQuestions(pool,count){
+      pool = pool.slice(); for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]] }
+      const q = []
+      for(let i=0;i<Math.min(count,pool.length);i++){
+        const correct = pool[i]
+        const others = pool.filter(x=>x.id!==correct.id)
+        for(let k=others.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [others[k],others[j]]=[others[j],others[k]] }
+        const options = [correct, others[0], others[1]||others[0], others[2]||others[0]].slice(0,4)
+        for(let r=options.length-1;r>0;r--){ const s=Math.floor(Math.random()*(r+1)); [options[r],options[s]]=[options[s],options[r]] }
+        q.push({question:correct,options})
+      }
+      return q
+    }
+
+    function renderQuestion(){ if(!quizState.active) return; const q = quizState.questions[quizState.currentIndex]; if(!q){ endQuiz(); return }
+      quizArea.innerHTML = ''
+      const card = document.createElement('div'); card.className='card'
+      const qtxt = document.createElement('div'); qtxt.innerHTML = `<strong>Choose the correct Arabic meaning for:</strong> <div style="font-size:20px;margin-top:8px">${escapeHtml(q.question.word)}</div>`
+      const pronounceRow = document.createElement('div'); pronounceRow.style.marginTop='10px'; pronounceRow.style.display='flex'; pronounceRow.style.gap='8px';
+      const pronounceBtn = document.createElement('button'); pronounceBtn.className='btn secondary'; pronounceBtn.textContent='🔊 Pronounce'; pronounceBtn.onclick = ()=>speak(q.question.word)
+      const repeatNote = document.createElement('div'); repeatNote.className='small'; repeatNote.textContent='You can press pronounce multiple times.'
+      pronounceRow.append(pronounceBtn, repeatNote)
+
+      const opts = document.createElement('div'); opts.style.marginTop='12px'
+      q.options.forEach((opt,i)=>{
+        const b = document.createElement('button'); b.className='option-btn'; b.textContent = opt.meaning || '—'
+        b.onclick = ()=>{ if(b.disabled) return; b.disabled=true; if(opt.id===q.question.id){ quizState.score++; document.getElementById('quizScore').textContent = quizState.score; b.classList.add('correct'); playSound('correct'); fireConfetti(); showToast('Correct ✓') } else { b.classList.add('wrong'); playSound('wrong'); showToast('Wrong ✖') }
+            // show correct answer highlight
+            opts.querySelectorAll('.option-btn').forEach(ob=>{
+              if(ob!==b){ ob.disabled=true }
+            })
+            // reveal correct option visually
+            opts.querySelectorAll('.option-btn').forEach(ob=>{
+              if(ob.textContent === q.options.find(x=>x.id===q.question.id).meaning){ ob.classList.add('correct') }
+            })
+            setTimeout(()=>{ quizState.currentIndex++; renderQuestion() },900)
+        }
+        opts.appendChild(b)
+      })
+      card.appendChild(qtxt); card.appendChild(pronounceRow); card.appendChild(opts); quizArea.appendChild(card)
+    }
+
+    // Sounds with WebAudio
+    const AudioCtx = window.AudioContext || window.webkitAudioContext
+    let audioCtx = null
+    function ensureAudio(){ if(!audioCtx){ audioCtx = new AudioCtx() } }
+    function playSound(type){ try{ ensureAudio(); if(type==='correct'){ // cheerful short tone sequence
+        const now = audioCtx.currentTime
+        const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type='sine'; o.frequency.setValueAtTime(600, now); g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.12, now+0.01); o.connect(g); g.connect(audioCtx.destination); o.frequency.linearRampToValueAtTime(880, now+0.18); g.gain.exponentialRampToValueAtTime(0.001, now+0.38); o.start(); o.stop(now+0.4);
+      } else { // wrong: low buzz
+        const now = audioCtx.currentTime
+        const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type='square'; o.frequency.setValueAtTime(220, now); g.gain.setValueAtTime(0.15, now); o.connect(g); g.connect(audioCtx.destination); g.gain.exponentialRampToValueAtTime(0.001, now+0.35); o.start(); o.stop(now+0.35);
+      } }catch(e){console.warn('Audio error',e)} }
+
+    // Simple confetti — lightweight particle system
+    const confettiCanvas = document.getElementById('confettiCanvas'); const confettiCtx = confettiCanvas.getContext('2d'); function resizeCanvas(){ confettiCanvas.width = window.innerWidth; confettiCanvas.height = window.innerHeight } window.addEventListener('resize', resizeCanvas); resizeCanvas()
+    function fireConfetti(){ const pieces = []; const colors = ['#ffadad','#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#a0c4ff','#bdb2ff']
+      for(let i=0;i<40;i++){ pieces.push({x: Math.random()*confettiCanvas.width, y: -10 - Math.random()*100, vx: (Math.random()-0.5)*6, vy: Math.random()*4+2, radius: Math.random()*6+3, color: colors[Math.floor(Math.random()*colors.length)], rot: Math.random()*360, vr: (Math.random()-0.5)*10 }) }
+      let t=0
+      function frame(){ t++; confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height); for(const p of pieces){ p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.rot += p.vr; confettiCtx.save(); confettiCtx.translate(p.x,p.y); confettiCtx.rotate(p.rot*Math.PI/180); confettiCtx.fillStyle=p.color; confettiCtx.fillRect(-p.radius/2, -p.radius/2, p.radius, p.radius*0.6); confettiCtx.restore() } if(t<120){ requestAnimationFrame(frame) } else { confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height) } }
+      requestAnimationFrame(frame)
+    }
+
+    function showToast(text){ const t = document.createElement('div'); t.className='toast'; t.textContent=text; document.body.appendChild(t); setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateY(8px)' },1200); setTimeout(()=>t.remove(),1800) }
+
+    // Dashboard
+    function renderDashboard(){
+      const total = words.length
+      const due = getDueWords().length
+      const mastered = words.filter(w=>w.level>=5).length
+      document.getElementById('totalWords').textContent = total
+      document.getElementById('dueWords').textContent = due
+      document.getElementById('masteredWords').textContent = mastered
+      drawLevels()
+    }
+
+    function drawLevels(){ const container = document.getElementById('levelsRow'); container.innerHTML=''
+      // bucket counts
+      const buckets = [0,0,0,0,0,0]
+      words.forEach(w=>{ const lv = Math.max(1,Math.min(5,w.level)); buckets[lv]++ })
+      const max = Math.max(1, ...buckets.slice(1))
+      for(let i=1;i<=5;i++){
+        const col = document.createElement('div'); col.className='level'
+        const label = document.createElement('div'); label.className='level-label'; label.textContent = 'Level ' + i
+        const barWrap = document.createElement('div'); barWrap.className='level-bar'
+        const fill = document.createElement('div'); fill.className='level-fill'; fill.style.width = Math.round((buckets[i]/max)*100) + '%'
+        barWrap.appendChild(fill)
+        const count = document.createElement('div'); count.className='level-count'; count.textContent = buckets[i]
+        col.append(label, barWrap, count)
+        container.appendChild(col)
+      }
+    }
+
+    // TTS
+    function speak(text){ if(!window.speechSynthesis) return alert('Speech Synthesis not supported in this browser.'); const ut = new SpeechSynthesisUtterance(text); ut.lang = 'en-US'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(ut) }
+
+    // initialize
+    renderSavedList(); renderDashboard();
+    window.addEventListener('storage', ()=>{ words = loadFromStorage(); renderSavedList(); renderDashboard(); })
+
+    if(getDueWords().length>0){ document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active')); document.querySelector('[data-tab="review"]').classList.add('active'); showTab('review') }
+  </script>
+</body>
+</html>
