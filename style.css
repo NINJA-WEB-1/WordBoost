@@ -26,7 +26,8 @@
   margin: 0;
   padding: 0;
 }
-    a {
+
+a {
     color: white;           /* يغيّر اللون للأبيض */
     text-decoration: none;  /* يشيل الخط اللي تحت الكلام */
 }
@@ -501,7 +502,8 @@ textarea {
   text-align: center;
   font-size: 0.78rem;
   color: var(--text-muted);
-  margin-top: 6px;
+  margin-top: 30px; /* المسافة المطلوبة لتكون تحت آخر بلوك بشكل مريح */
+  padding-bottom: 20px; /* مسافة صغيرة في الأسفل للموبايل */
 }
 
 /* Animations */
